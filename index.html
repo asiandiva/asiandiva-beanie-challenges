@@ -320,6 +320,16 @@ function displayName(t) {
 function eventFromIrc(m) {
   const t = m.tags;
   if (t['source-room-id'] && t['room-id'] && t['source-room-id'] !== t['room-id']) return null;
+  if (m.command === 'PRIVMSG') {
+    const text = m.params.slice(m.params.indexOf(' :') + 2).trim();
+    const isBoss = /(^|,)broadcaster\//.test(t.badges || '') || t.mod === '1';
+    const c = text.match(/^!beanie(?:\s+(sub|gift|bits)(?:\s+([\d,]+))?)?\s*$/i);
+    if (isBoss && c) {
+      const type = (c[1] || 'sub').toLowerCase();
+      const amount = Number((c[2] || '').replace(/,/g, '')) || (type === 'bits' ? 500 : 1);
+      return {type, amount, name: displayName(t)};
+    }
+  }
   if (m.command === 'PRIVMSG' && t.bits) return {type: 'bits', amount: Number(t.bits), name: displayName(t)};
   if (m.command === 'PRIVMSG' && /^blerp$/i.test(t['login'] || t['display-name'] || '')) {
     const text = m.params.slice(m.params.indexOf(' :') + 2);
